@@ -52,6 +52,19 @@ fun String.lines(filterBlank: Boolean = false) = this // trim()
     .split("\n")
     .apIf(filterBlank) { it.filter(String::isNotBlank) }
 
+fun <T> iterate(initial: T, f: (T) -> T): Sequence<T> = iterator {
+    var x = initial
+    while(true) {
+        yield(f(x))
+        x = f(x)
+    }
+}.asSequence()
+
+inline fun loop(n: Int, crossinline f:  () -> Unit) {
+    for(i in 0 until n) {
+        f()
+    }
+}
 
 fun String.allMatches(regex: String): List<String> {
     val list = mutableListOf<String>()

@@ -17,6 +17,9 @@ data class Coords2D(val x: Int, val y: Int) {
     fun shittyIntegerNormalize(): Coords2D = Coords2D((x / mag()).roundToInt(), (y / mag()).roundToInt())
     fun mag() = sqrt((x * x + y * y).toDouble())
     fun manhattanDistance() = x.absoluteValue + y.absoluteValue
+    override fun toString(): String {
+        return "p($x, $y)"
+    }
 
 }
 
