@@ -115,16 +115,19 @@ class Array2D<T> (val list: List<List<MutBox<T>>>): Iterable<T> {
     fun withIndexes(): Array2D<Pair<T, Coords2D>> {
         return map { a, idx -> a to idx}
     }
+    fun getRow(xIndex: Int): List<T> {
+        return list[xIndex].map { it.get() }
+    }
     fun print(padding: Int = 0, fixedSpace: Int = 1, converter: (T, Coords2D) -> String = { a, b -> a.toString() }) {
-        for(y in 0 until ySize()) {
-            for(x in 0 until xSize()) {
+        for (y in 0 until ySize()) {
+            for (x in 0 until xSize()) {
                 print(converter(list[x][y].get(), Coords2D(x, y)).padEnd(padding, ' ') + " ".repeat(fixedSpace))
             }
             println()
         }
     }
-
 }
+
 
 class Array3D<T> private constructor(val list: List<List<List<MutBox<T>>>>): Iterable<T> {
 

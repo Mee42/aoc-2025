@@ -6,24 +6,30 @@ import java.net.CookieHandler
 import java.net.CookieManager
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.Duration
 import java.util.regex.Pattern
+import kotlin.system.measureTimeMillis
 
 val storeDir = File("inputs/")
 
-const val YEAR = 2022
+const val YEAR = 2025
 
 
 fun input(day: Int, year: Int = YEAR, test: String = "", useTest: Boolean = false): String {
-    if(useTest) return test
+    if (useTest) return test
     val file = File(File(storeDir, "$year"), "$day.txt")
     file.parentFile.mkdirs()
-    if(file.exists()) {
+    if (file.exists()) {
         return file.readText()
     }
     val cookie = CookieManager()
     CookieHandler.setDefault(cookie)
-    val text = with(URL("https://adventofcode.com/$year/day/$day/input").openConnection() as HttpURLConnection){
+    val text = with(URL("https://adventofcode.com/$year/day/$day/input").openConnection() as HttpURLConnection) {
         this.setRequestProperty("Cookie", "session=${File(storeDir, "session.txt").readLines()[0]}")
+        this.setRequestProperty(
+            "User-Agent",
+            "Carson Graham <carson42g@gmail.com> - if you're reading this, I'm so sorry that my caching code broke"
+        )
         inputStream.bufferedReader().readText()
     }
     file.writeText(text)
@@ -31,41 +37,90 @@ fun input(day: Int, year: Int = YEAR, test: String = "", useTest: Boolean = fals
 }
 
 // 3.rangeTo(-4) ->
-infix fun Int.rangeTo(to: Int) = if(this < to) this..to else this downTo to
+infix fun Int.rangeTo(to: Int) = if (this < to) this..to else this downTo to
 
-fun inputLines(day: Int, year: Int = YEAR, filterBlank: Boolean = false, test: String = "", useTest: Boolean = false): List<String> =
-    input(day, year, test, useTest).trim()
-        .split("\n")
-        .apIf(filterBlank) { it.filter(String::isNotBlank) }
+fun inputLines(
+    day: Int,
+    year: Int = YEAR,
+    filterBlank: Boolean = false,
+    test: String = "",
+    useTest: Boolean = false
+): List<String> =
+    input(day, year, test, useTest).lines(filterBlank)
+
+fun String.lines(filterBlank: Boolean = false) = this // trim()
+    .split("\n")
+    .apIf(filterBlank) { it.filter(String::isNotBlank) }
+
 
 fun String.allMatches(regex: String): List<String> {
     val list = mutableListOf<String>()
     val m = Pattern.compile(regex).matcher(this)
-    while(m.find()) {
+    while (m.find()) {
         list.add(m.group())
     }
     return list
 }
+fun String.all(regex: String): List<String> = allMatches(this)
+
+fun <T> benchmark(f: () -> T): T {
+    var value: T
+    val duration = measureTimeMillis { value = f() }.let { Duration.ofMillis(it) }
+    System.out.flush()
+    System.err.flush()
+    if(duration >= Duration.ofSeconds(1)) {
+        System.err.println("duration: ${duration.toSecondsPart()} s ${duration.toMillisPart()} ms")
+    } else {
+        System.err.println("duration: ${duration.toMillisPart()} ms")
+    }
+    return value
+}
+
+fun String.numbers(minusSign: Boolean = true): List<String> = allMatches((if(minusSign) "(-)?" else "") + "[0-9]+")
 
 // returns all ints in a string. Delim by anything
-fun String.ints(): List<Int> = allMatches("""(-)?[0-9]+""").map { it.toInt() }
+fun String.ints(minusSign: Boolean): List<Int> = numbers(minusSign).map { it.toInt() }
+// first int
+@JvmName("int_member")
+fun String.int() = ints(true)[0]
+
+fun String.longs(minusSign: Boolean = true): List<Long> = numbers(minusSign).map { it.toLong() }
+
+fun <T> doNullableOnException(f: () -> T): T? {
+    return try {
+        f()
+    } catch (e: Exception) {
+        null
+    }
+}
+
+
+fun <T, R> IndexedValue<T>.map(f: (T) -> R): IndexedValue<R> {
+    return IndexedValue(index, f(value))
+}
+
+// this is NOT good code, to be clear, just funny
+fun <T> List<T>.allEqual(emptyIs: Boolean? = null): Boolean = if(isEmpty()) {
+        emptyIs ?: error("allEqual(emptyIs = null) called on empty list")
+    } else { this.all { it == this[0] } }
 
 
 fun int(str: String): Int {
     return str.toInt()
 }
 
-fun c_plus(a: Int): (Int) -> Int = { it + a }
-fun c_plus(a: Long): (Long) -> Long = { it + a}
 
-fun <T> T.apIf(conditional: Boolean, block: (T) -> T): T = if(conditional) block(this) else this
+fun c_plus(a: Int): (Int) -> Int = { it + a }
+fun c_plus(a: Long): (Long) -> Long = { it + a }
+
+fun <T> T.apIf(conditional: Boolean, block: (T) -> T): T = if (conditional) block(this) else this
 
 enum class Part { ONE, TWO }
 
 fun <T> List<T>.foldSameType(ifSizeIsZero: T? = null, folder: (T, T) -> T): T {
-    if(isEmpty()) return ifSizeIsZero ?: error("size == 0, and there's no sizeofzero default value")
+    if (isEmpty()) return ifSizeIsZero ?: error("size == 0, and there's no sizeofzero default value")
     var value = first()
-    for(i in 1 until size) {
+    for (i in 1 until size) {
         value = folder(this[i], value)
     }
     return value
@@ -81,13 +136,14 @@ fun <T> List<T>.maxBy(f: (T) -> Int): T = this.maxByOrNull(f) ?: error("No eleme
 
 fun <T, A> List<T>.foldr(acc: A, proc: (A, T) -> A): A {
     var x = acc
-    for(elem in this) {
+    for (elem in this) {
         x = proc(x, elem)
     }
     return x
 }
-fun <T> Boolean.if_(if_true: T, if_false: T) = if(this) if_true else if_false
-fun <T> Boolean.ternary(if_true: T, if_false: T) = if(this) if_true else if_false
+
+fun <T> Boolean.if_(if_true: T, if_false: T) = if (this) if_true else if_false
+fun <T> Boolean.ternary(if_true: T, if_false: T) = if (this) if_true else if_false
 
 fun List<Char>.charListToString() = this.joinToString("") { "" + it }
 
@@ -96,16 +152,15 @@ fun Iterable<String>.transpose(): List<List<Char>> = this.map { it.toList() }.tr
 
 fun <T> Iterable<Iterable<T>>.transpose(): List<List<T>> {
     val list = this.map { it.toList() }.toList()
-    if(list.isEmpty()) error("list is zero")
+    if (list.isEmpty()) error("list is zero")
     val size = list[0].size
-    if(list.any { it.size != size }) error("inner list sizes are uneven")
+    if (list.any { it.size != size }) error("inner list sizes are uneven")
     return List(list[0].size) { row ->
         List(list.size) { col ->
             list[col][row]
         }
     }
 }
-
 
 
 fun <T> id(x: T) = x
@@ -115,14 +170,17 @@ fun List<Int>.product() = this.fold(1) { a, b -> a * b }
 val CARDINAL_OFFSETS = l(point(-1, 0), point(1, 0), point(0, -1), point(0, 1))
 val CARDINAL_OFFSETS_AND_SELF = l(point(-1, 0), point(1, 0), point(0, -1), point(0, 1), point(0, 0))
 
-val CARDINAL_OFFSETS_INCL_DIAGONALS = (-1..1).flatMap { a -> (-1..1).mapNotNull { b ->
-    if(a == 0 && b == 0) null else point(a, b)
-} }
+val CARDINAL_OFFSETS_INCL_DIAGONALS = (-1..1).flatMap { a ->
+    (-1..1).mapNotNull { b ->
+        if (a == 0 && b == 0) null else point(a, b)
+    }
+}
 val CARDINAL_OFFSETS_INCL_DIAGONALS_AND_SELF = (-1..1).flatMap { a -> (-1..1).map { b -> point(a, b) } }
 
 fun loopWhile(block: () -> Boolean) {
-    while(true) if(!block()) return
+    while (true) if (!block()) return
 }
+
 fun <A, B, X, Y> Pair<A, B>.manipulateTuple(l: (A, B) -> Pair<X, Y>): Pair<X, Y> =
     l(first, second)
 
@@ -134,17 +192,28 @@ fun <T> List<T>.twoElements(): Pair<T, T> {
     return a to b
 }
 
+
+fun <T> T.prin(prefix: String = ""): T {
+    print(prefix)
+    println(this)
+    return this
+}
+fun <T> T.print_u() = prin().unit()
+
+fun <T> T.unit() = Unit
+
 fun <T> permutations(input: List<T>, length: Int): List<List<T/*size=length*/>> {
-    if(length == 0) return input.map { emptyList() }
-    if(length == 1) return input.map { listOf(it) }
-    return permutations(input, length - 1).flatMap { list -> input.map { list  + it } }
+    if (length == 0) return input.map { emptyList() }
+    if (length == 1) return input.map { listOf(it) }
+    return permutations(input, length - 1).flatMap { list -> input.map { list + it } }
 }
 
 fun <T> ArrayDeque<T>.removeN(n: Int): List<T> {
     val x = take(n)
-    for(i in 0 until n) removeFirst()
+    for (i in 0 until n) removeFirst()
     return x
 }
+
 fun Iterable<Char>.fromBin() = this.joinToString("").toLong(2)
 fun String.fromBin() = this.toCharArray().toList().fromBin()
 

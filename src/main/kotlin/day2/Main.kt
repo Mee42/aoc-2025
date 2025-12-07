@@ -1,46 +1,17 @@
-package sh.carson.day2_2023
+package sh.carson.day2
 
 import sh.carson.*
 
-fun main() {
-    var input = inputLines(day = 2, year = 2023).map { line ->
-        val (lhe, rhe) = line.split(":")
-
-        val game_id = lhe.ints()[0]
-        val rounds = rhe.split(";").map { round ->
-            round.split(",").map { a ->
-                val (number, color) = a.trim().split(" ").map { it.trim() }
-                number.toInt() to color
-            }
-        }
-        var red = 0
-        var blue = 0
-        var green = 0
-
-        var valid = true
-        for(round in rounds) {
-            for((number, color) in round) {
-                when(color) {
-                    "red" -> {
-                        if(number > red) red = number
-                    }
-                    "blue" -> {
-                        if(number > blue) blue = number
-                    }
-                    "green" -> {
-                        if(number > green) green = number
-                    }
-                    else -> TODO()
-                }
-
-            }
-        }
-        red * blue * green
-    }.sum()
-    println(input)
-
-
-
-    var answer = input
-    println(answer)
+fun main() = benchmark {
+    val input = input(day = 2).longs(minusSign = false).chunked(2)
+    input.sumOf { (a, b) -> (a..b).sumOf { x ->
+        val s = x.toString()
+        (2..s.length).firstOrNull { n ->
+            if (s.length % n == 0) {
+                (0 until n).map { idx ->
+                    s.substring(s.length / n * idx, s.length / n * (idx + 1))
+                }.allEqual()
+            } else false
+        }?.let { x } ?: 0
+    } }.prin()
 }
