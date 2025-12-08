@@ -8,6 +8,6 @@ fun main() = benchmark {
         val num = dropLast(n - 1).max()
         "" + num + substring(indexOf(num) + 1).best(n - 1)
     }
-    input(day = 3).lines().sumOf { it.best(12).toLong() }.print_u()
+    input(day = 3).lines().sumOf { it.best(12).toLong() }.prin_u()
 }
 

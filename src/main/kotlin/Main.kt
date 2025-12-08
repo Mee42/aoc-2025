@@ -92,7 +92,7 @@ fun <T> benchmark(f: () -> T): T {
 fun String.numbers(minusSign: Boolean = true): List<String> = allMatches((if(minusSign) "(-)?" else "") + "[0-9]+")
 
 // returns all ints in a string. Delim by anything
-fun String.ints(minusSign: Boolean): List<Int> = numbers(minusSign).map { it.toInt() }
+fun String.ints(minusSign: Boolean = true): List<Int> = numbers(minusSign).map { it.toInt() }
 // first int
 @JvmName("int_member")
 fun String.int() = ints(true)[0]
@@ -211,7 +211,7 @@ fun <T> T.prin(prefix: String = ""): T {
     println(this)
     return this
 }
-fun <T> T.print_u() = prin().unit()
+fun <T> T.prin_u(prefix: String = "") = prin(prefix).unit()
 
 fun <T> T.unit() = Unit
 

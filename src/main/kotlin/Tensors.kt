@@ -23,7 +23,19 @@ data class Coords2D(val x: Int, val y: Int) {
 
 }
 
-data class Coords3D(val x: Int, val y: Int, val z: Int)
+data class Coords3D(val x: Int, val y: Int, val z: Int) {
+    // returns the square of the distance between two points
+    fun distance(other: Coords3D): Double {
+        return sqrt((x - other.x).toDouble().sqr() + (y - other.y).toDouble().sqr() + (z - other.z).toDouble().sqr())
+    }
+
+    override fun toString(): String {
+        return "p($x, $y, $z)"
+    }
+}
+
+fun Double.sqr() = this * this
+
 data class Coords4D(val x: Int, val y: Int, val z: Int, val w: Int)
 
 fun point(x: Int, y: Int) = Coords2D(x, y)
